@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -131,6 +132,8 @@ fun Home(
 
 @Composable
 fun AddPeople(modifier: Modifier = Modifier) {
+    var name: String = ""
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -147,6 +150,29 @@ fun AddPeople(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold
         )
+
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("Nome:") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 32.dp),
+        )
+
+        Column(
+            modifier = modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Bottom
+        ) {
+            Button(
+                onClick = {},
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(top = 32.dp)
+            ) {
+                Text("Cadastrar")
+            }
+        }
     }
 }
 

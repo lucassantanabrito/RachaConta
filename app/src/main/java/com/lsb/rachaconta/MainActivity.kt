@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +43,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.lsb.rachaconta.entity.People
 import com.lsb.rachaconta.ui.theme.RachaContaTheme
+import com.lsb.rachaconta.viewModel.AddExpenseViewModel
 import com.lsb.rachaconta.viewModel.AddPeopleViewModel
 
 class MainActivity : ComponentActivity() {
@@ -83,7 +87,12 @@ class MainActivity : ComponentActivity() {
                         }
 
                         composable("addExpense") {
-                            AddExpense(Modifier.padding(innerPadding))
+                            val addExpenseViewModel: AddExpenseViewModel = viewModel()
+                            AddExpense(
+                                modifier = Modifier.padding(innerPadding),
+                                pessoas = addExpenseViewModel.pessoas,
+                                onAdicionar = addExpenseViewModel::adicionar
+                            )
                         }
 
                         composable("splitBill") {
@@ -207,14 +216,26 @@ fun AddPeople(
     }
 }
 
+private val valorRegex = Regex("""\d{0,7}([.,]\d{0,2})?""")
+
+private fun valorEmCentavos(valor: String): Long {
+    val numero = valor.replace(',', '.').toBigDecimalOrNull() ?: return 0
+    return numero.movePointRight(2).toLong()
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddExpense(modifier: Modifier = Modifier) {
+fun AddExpense(
+    modifier: Modifier = Modifier,
+    pessoas: List<People>,
+    onAdicionar: (valueCents: Long, shared: Boolean, person: People?) -> Boolean
+) {
     var value by remember { mutableStateOf("") }
     var checked by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
-    var payer by remember { mutableStateOf("") }
-    val peoples = arrayListOf<String>("Lucas", "João", "Maria")
+    var payer by remember { mutableStateOf<People?>(null) }
+    val context = LocalContext.current
+    val valueCents = valorEmCentavos(value)
 
     Column(
         modifier = modifier
@@ -235,8 +256,11 @@ fun AddExpense(modifier: Modifier = Modifier) {
 
         OutlinedTextField(
             value = value,
-            onValueChange = { value = it },
+            onValueChange = { if (valorRegex.matches(it)) value = it },
             label = { Text("Valor:") },
+            prefix = { Text("R$ ") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 32.dp),
@@ -248,7 +272,10 @@ fun AddExpense(modifier: Modifier = Modifier) {
         ) {
             Checkbox(
                 checked = checked,
-                onCheckedChange = { checked = it }
+                onCheckedChange = {
+                    checked = it
+                    if (it) payer = null
+                }
             )
             Text("Despesa Compartilhada")
         }
@@ -259,13 +286,17 @@ fun AddExpense(modifier: Modifier = Modifier) {
             modifier = Modifier.fillMaxWidth()
         ) {
             OutlinedTextField(
-                value = payer,
+                value = payer?.name ?: "",
                 onValueChange = {},
                 readOnly = true,
+                enabled = !checked,
                 label = { Text("Quem Paga:") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                supportingText = if (pessoas.isEmpty()) {
+                    { Text("Nenhuma pessoa cadastrada") }
+                } else null,
                 modifier = Modifier
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = !checked)
                     .fillMaxWidth()
             )
 
@@ -273,9 +304,9 @@ fun AddExpense(modifier: Modifier = Modifier) {
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
             ) {
-                peoples.forEach { option ->
+                pessoas.forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(option) },
+                        text = { Text(option.name) },
                         onClick = {
                             payer = option
                             expanded = false
@@ -291,7 +322,17 @@ fun AddExpense(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.Bottom
         ) {
             Button(
-                onClick = {},
+                onClick = {
+                    if (onAdicionar(valueCents, checked, payer)) {
+                        Toast.makeText(context, "Despesa adicionada", Toast.LENGTH_SHORT).show()
+                        value = ""
+                        checked = false
+                        payer = null
+                    } else {
+                        Toast.makeText(context, "Erro ao adicionar despesa", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                enabled = valueCents > 0 && (checked || payer != null),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 32.dp)
@@ -349,7 +390,10 @@ fun AddPeoplePreview() {
 @Composable
 fun AddExpensePreview() {
     RachaContaTheme {
-        AddExpense()
+        AddExpense(
+            pessoas = listOf(People(1, "Maria da Silva"), People(2, "José Pereira")),
+            onAdicionar = { _, _, _ -> true }
+        )
     }
 }
 

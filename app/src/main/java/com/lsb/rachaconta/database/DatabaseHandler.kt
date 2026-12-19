@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.lsb.rachaconta.entity.Expense
 import com.lsb.rachaconta.entity.People
 
 class DatabaseHandler(context: Context): SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
@@ -60,5 +61,30 @@ class DatabaseHandler(context: Context): SQLiteOpenHelper(context, DATABASE_NAME
         registro.put("nome", people.name)
 
         return banco.insert(TABLE_PEOPLE, null, registro) != -1L
+    }
+
+    fun listarPessoas(): List<People> {
+        val pessoas = mutableListOf<People>()
+
+        this.readableDatabase.query(
+            TABLE_PEOPLE, arrayOf("_id", "nome"), null, null, null, null, "nome"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                pessoas.add(People(cursor.getInt(ID), cursor.getString(NOME)))
+            }
+        }
+
+        return pessoas
+    }
+
+    fun inserir(expense: Expense): Boolean {
+        val banco: SQLiteDatabase = this.writableDatabase
+
+        val registro = ContentValues()
+        registro.put("valor_centavos", expense.valueCents)
+        registro.put("compartilhada", if (expense.shared) 1 else 0)
+        registro.put("pessoa_id", expense.personId)
+
+        return banco.insert(TABLE_EXPENSES, null, registro) != -1L
     }
 }

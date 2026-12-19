@@ -77,6 +77,29 @@ class DatabaseHandler(context: Context): SQLiteOpenHelper(context, DATABASE_NAME
         return pessoas
     }
 
+    fun listarDespesas(): List<Expense> {
+        val despesas = mutableListOf<Expense>()
+
+        this.readableDatabase.query(
+            TABLE_EXPENSES,
+            arrayOf("_id", "valor_centavos", "compartilhada", "pessoa_id"),
+            null, null, null, null, "_id"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                despesas.add(
+                    Expense(
+                        id = cursor.getInt(0),
+                        valueCents = cursor.getLong(1),
+                        shared = cursor.getInt(2) == 1,
+                        personId = if (cursor.isNull(3)) null else cursor.getInt(3)
+                    )
+                )
+            }
+        }
+
+        return despesas
+    }
+
     fun inserir(expense: Expense): Boolean {
         val banco: SQLiteDatabase = this.writableDatabase
 

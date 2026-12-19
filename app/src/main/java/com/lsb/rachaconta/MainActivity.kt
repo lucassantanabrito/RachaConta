@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -20,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -44,9 +47,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.lsb.rachaconta.entity.People
+import com.lsb.rachaconta.entity.PersonShare
 import com.lsb.rachaconta.ui.theme.RachaContaTheme
 import com.lsb.rachaconta.viewModel.AddExpenseViewModel
 import com.lsb.rachaconta.viewModel.AddPeopleViewModel
+import com.lsb.rachaconta.viewModel.SplitBillViewModel
+import java.text.NumberFormat
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -96,7 +103,11 @@ class MainActivity : ComponentActivity() {
                         }
 
                         composable("splitBill") {
-                            SplitBill(Modifier.padding(innerPadding))
+                            val splitBillViewModel: SplitBillViewModel = viewModel()
+                            SplitBill(
+                                modifier = Modifier.padding(innerPadding),
+                                rateio = splitBillViewModel.rateio
+                            )
                         }
                     }
                 }
@@ -344,8 +355,13 @@ fun AddExpense(
     }
 }
 
+private fun formatarReais(valueCents: Long): String {
+    return NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR"))
+        .format(valueCents.toBigDecimal().movePointLeft(2))
+}
+
 @Composable
-fun SplitBill(modifier: Modifier = Modifier) {
+fun SplitBill(modifier: Modifier = Modifier, rateio: List<PersonShare>) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -362,6 +378,28 @@ fun SplitBill(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold
         )
+
+        if (rateio.isEmpty()) {
+            Text(
+                text = "Nenhuma pessoa cadastrada",
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 32.dp)
+            )
+        }
+
+        LazyColumn(modifier = Modifier.fillMaxSize().padding(top = 32.dp)) {
+            items(rateio, key = { it.person.id }) { item ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(text = item.person.name, modifier = Modifier.weight(1f))
+                    Text(text = formatarReais(item.valueCents), fontWeight = FontWeight.Bold)
+                }
+                HorizontalDivider()
+            }
+        }
     }
 }
 
@@ -401,6 +439,11 @@ fun AddExpensePreview() {
 @Composable
 fun SplitBillPreview() {
     RachaContaTheme {
-        SplitBill()
+        SplitBill(
+            rateio = listOf(
+                PersonShare(People(1, "Maria da Silva"), 2000),
+                PersonShare(People(2, "José Pereira"), 3000)
+            )
+        )
     }
 }

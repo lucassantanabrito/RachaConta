@@ -1,6 +1,9 @@
 package com.lsb.rachaconta.viewModel
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import com.lsb.rachaconta.database.DatabaseHandler
 import com.lsb.rachaconta.entity.Expense
@@ -10,7 +13,17 @@ import com.lsb.rachaconta.entity.PersonShare
 class SplitBillViewModel(application: Application) : AndroidViewModel(application) {
     private val banco = DatabaseHandler(application)
 
-    val rateio: List<PersonShare> = ratear(banco.listarPessoas(), banco.listarDespesas())
+    var rateio by mutableStateOf(carregarRateio())
+        private set
+
+    fun novaConta() {
+        banco.limparDados()
+        rateio = carregarRateio()
+    }
+
+    private fun carregarRateio(): List<PersonShare> {
+        return ratear(banco.listarPessoas(), banco.listarDespesas())
+    }
 
     override fun onCleared() {
         banco.close()

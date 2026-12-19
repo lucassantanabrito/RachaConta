@@ -77,6 +77,20 @@ class DatabaseHandler(context: Context): SQLiteOpenHelper(context, DATABASE_NAME
         return pessoas
     }
 
+    fun limparDados() {
+        val banco: SQLiteDatabase = this.writableDatabase
+
+        banco.beginTransaction()
+        try {
+            // expenses primeiro, porque ela referencia people.
+            banco.delete(TABLE_EXPENSES, null, null)
+            banco.delete(TABLE_PEOPLE, null, null)
+            banco.setTransactionSuccessful()
+        } finally {
+            banco.endTransaction()
+        }
+    }
+
     fun listarDespesas(): List<Expense> {
         val despesas = mutableListOf<Expense>()
 

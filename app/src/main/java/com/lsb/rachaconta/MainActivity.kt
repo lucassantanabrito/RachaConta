@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,7 +108,8 @@ class MainActivity : ComponentActivity() {
                             val splitBillViewModel: SplitBillViewModel = viewModel()
                             SplitBill(
                                 modifier = Modifier.padding(innerPadding),
-                                rateio = splitBillViewModel.rateio
+                                rateio = splitBillViewModel.rateio,
+                                onNovaConta = splitBillViewModel::novaConta
                             )
                         }
                     }
@@ -361,7 +364,36 @@ private fun formatarReais(valueCents: Long): String {
 }
 
 @Composable
-fun SplitBill(modifier: Modifier = Modifier, rateio: List<PersonShare>) {
+fun SplitBill(
+    modifier: Modifier = Modifier,
+    rateio: List<PersonShare>,
+    onNovaConta: () -> Unit
+) {
+    var confirmando by remember { mutableStateOf(false) }
+
+    if (confirmando) {
+        AlertDialog(
+            onDismissRequest = { confirmando = false },
+            title = { Text("Nova conta") },
+            text = { Text("Todas as pessoas e despesas serão apagadas. Deseja continuar?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onNovaConta()
+                        confirmando = false
+                    }
+                ) {
+                    Text("Apagar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmando = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -388,7 +420,7 @@ fun SplitBill(modifier: Modifier = Modifier, rateio: List<PersonShare>) {
             )
         }
 
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(top = 32.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 32.dp)) {
             items(rateio, key = { it.person.id }) { item ->
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -399,6 +431,13 @@ fun SplitBill(modifier: Modifier = Modifier, rateio: List<PersonShare>) {
                 }
                 HorizontalDivider()
             }
+        }
+
+        Button(
+            onClick = { confirmando = true },
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+        ) {
+            Text("Nova conta")
         }
     }
 }
@@ -443,7 +482,8 @@ fun SplitBillPreview() {
             rateio = listOf(
                 PersonShare(People(1, "Maria da Silva"), 2000),
                 PersonShare(People(2, "José Pereira"), 3000)
-            )
+            ),
+            onNovaConta = {}
         )
     }
 }

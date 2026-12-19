@@ -6,16 +6,27 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.VerticalAlignmentLine
@@ -132,7 +143,7 @@ fun Home(
 
 @Composable
 fun AddPeople(modifier: Modifier = Modifier) {
-    var name: String = ""
+    var name by remember { mutableStateOf("") }
 
     Column(
         modifier = modifier
@@ -161,12 +172,12 @@ fun AddPeople(modifier: Modifier = Modifier) {
         )
 
         Column(
-            modifier = modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Bottom
         ) {
             Button(
                 onClick = {},
-                modifier = modifier
+                modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 32.dp)
             ) {
@@ -176,8 +187,15 @@ fun AddPeople(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddExpense(modifier: Modifier = Modifier) {
+    var value by remember { mutableStateOf("") }
+    var checked by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(false) }
+    var payer by remember { mutableStateOf("") }
+    val peoples = arrayListOf<String>("Lucas", "João", "Maria")
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -194,6 +212,74 @@ fun AddExpense(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold
         )
+
+        OutlinedTextField(
+            value = value,
+            onValueChange = { value = it },
+            label = { Text("Valor:") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 32.dp),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = { checked = it }
+            )
+            Text("Despesa Compartilhada")
+        }
+
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { expanded = it },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            OutlinedTextField(
+                value = payer,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Quem Paga:") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                modifier = Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    .fillMaxWidth()
+            )
+
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                peoples.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option) },
+                        onClick = {
+                            payer = option
+                            expanded = false
+                        }
+                    )
+                }
+            }
+
+        }
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Bottom
+        ) {
+            Button(
+                onClick = {},
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 32.dp)
+            ) {
+                Text("Adicionar Despesas")
+            }
+        }
+
     }
 }
 

@@ -53,13 +53,12 @@ class DatabaseHandler(context: Context): SQLiteOpenHelper(context, DATABASE_NAME
         this.onCreate(banco)
     }
 
-    fun inserir(people: People) {
+    fun inserir(people: People): Boolean {
         val banco: SQLiteDatabase = this.writableDatabase
 
         val registro = ContentValues()
         registro.put("nome", people.name)
 
-        banco.insert(TABLE_PEOPLE, null, registro)
-
+        return banco.insert(TABLE_PEOPLE, null, registro) != -1L
     }
 }

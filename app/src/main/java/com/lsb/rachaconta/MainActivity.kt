@@ -1,6 +1,7 @@
 package com.lsb.rachaconta
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,15 +31,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.VerticalAlignmentLine
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.lsb.rachaconta.ui.theme.RachaContaTheme
+import com.lsb.rachaconta.viewModel.AddPeopleViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +75,11 @@ class MainActivity : ComponentActivity() {
                         }
 
                         composable("addPeople") {
-                            AddPeople(modifier = Modifier.padding(innerPadding))
+                            val addPeopleViewModel: AddPeopleViewModel = viewModel()
+                            AddPeople(
+                                modifier = Modifier.padding(innerPadding),
+                                onCadastrar = addPeopleViewModel::cadastrar
+                            )
                         }
 
                         composable("addExpense") {
@@ -142,8 +150,12 @@ fun Home(
 }
 
 @Composable
-fun AddPeople(modifier: Modifier = Modifier) {
+fun AddPeople(
+    modifier: Modifier = Modifier,
+    onCadastrar: (String) -> Boolean
+) {
     var name by remember { mutableStateOf("") }
+    val context = LocalContext.current
 
     Column(
         modifier = modifier
@@ -176,7 +188,15 @@ fun AddPeople(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.Bottom
         ) {
             Button(
-                onClick = {},
+                onClick = {
+                    if (onCadastrar(name)) {
+                        Toast.makeText(context, "Pessoa cadastrada", Toast.LENGTH_SHORT).show()
+                        name = ""
+                    } else {
+                        Toast.makeText(context, "Erro ao cadastrar pessoa", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                enabled = name.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 32.dp)
@@ -321,7 +341,7 @@ fun GreetingPreview() {
 @Composable
 fun AddPeoplePreview() {
     RachaContaTheme {
-        AddPeople()
+        AddPeople(onCadastrar = { true })
     }
 }
 
